@@ -3,18 +3,27 @@
 import { useEffect, useState } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { X, Hash, BookOpen, Building2, GraduationCap, Download } from 'lucide-react';
+import { X, Hash, BookOpen, Building2, Calendar, GraduationCap, Download } from 'lucide-react';
 import { API_Admin } from '../../api/API_Admin';
 import { getUserFriendlyError, toArray } from '../../utils/adminData';
 import type { ClassFormValues, Major, ModalCreateClassProps } from '../../types';
 
 const validationSchema = Yup.object({
   code: Yup.string()
-    .max(20, 'Tối đa 20 ký tự')
+    .trim()
+    .max(30, 'Tối đa 30 ký tự')
+    .matches(/^[a-z0-9_-]+$/i, 'Mã lớp chỉ gồm chữ cái, chữ số, dấu gạch ngang và gạch dưới')
     .required('Vui lòng nhập mã lớp'),
   name: Yup.string()
-    .max(100, 'Tối đa 100 ký tự')
+    .trim()
+    .max(255, 'Tối đa 255 ký tự')
     .required('Vui lòng nhập tên lớp'),
+  enrollmentYear: Yup.number()
+    .typeError('Vui lòng nhập năm tuyển sinh')
+    .integer('Năm tuyển sinh phải là số nguyên')
+    .min(2000, 'Năm tuyển sinh phải từ 2000 đến 2100')
+    .max(2100, 'Năm tuyển sinh phải từ 2000 đến 2100')
+    .required('Vui lòng nhập năm tuyển sinh'),
   facultyId: Yup.string().required('Vui lòng chọn khoa'),
   majorId: Yup.string().required('Vui lòng chọn ngành'),
 });
@@ -24,7 +33,19 @@ const defaultValues: ClassFormValues = {
   name: '',
   facultyId: '',
   majorId: '',
+  enrollmentYear: new Date().getFullYear(),
 };
+
+function getClassFormValues(editData?: ModalCreateClassProps['editData']): ClassFormValues {
+  if (!editData) return defaultValues;
+  return {
+    code: editData.code,
+    name: editData.name,
+    facultyId: editData.facultyId,
+    majorId: editData.majorId,
+    enrollmentYear: editData.enrollmentYear ?? defaultValues.enrollmentYear,
+  };
+}
 
 export default function ModalCreateClass({
   isOpen,
@@ -38,18 +59,22 @@ export default function ModalCreateClass({
   const [majorOptions, setMajorOptions] = useState<Major[]>([]);
   const [majorLoading, setMajorLoading] = useState(false);
   const [majorError, setMajorError] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   const formik = useFormik<ClassFormValues>({
-    initialValues: editData
-      ? { code: editData.code, name: editData.name, facultyId: editData.facultyId, majorId: editData.majorId }
-      : defaultValues,
+    initialValues: getClassFormValues(editData),
     validationSchema,
     validateOnBlur: false,
     validateOnChange: false,
-    onSubmit: (values: ClassFormValues, { resetForm }: { resetForm: (options?: any) => void }) => {
-      onSubmit(values);
-      resetForm();
-      onClose();
+    onSubmit: async (values, { resetForm }) => {
+      setSubmitError('');
+      try {
+        await onSubmit(values);
+        resetForm();
+        onClose();
+      } catch (err) {
+        setSubmitError(getUserFriendlyError(err, 'Không thể lưu lớp học. Vui lòng thử lại.'));
+      }
     },
   });
 
@@ -58,11 +83,8 @@ export default function ModalCreateClass({
 
   useEffect(() => {
     if (isOpen) {
-      resetForm({
-        values: editData
-          ? { code: editData.code, name: editData.name, facultyId: editData.facultyId, majorId: editData.majorId }
-          : defaultValues,
-      });
+      setSubmitError('');
+      resetForm({ values: getClassFormValues(editData) });
     }
   }, [isOpen, editData, resetForm]);
 
@@ -110,6 +132,10 @@ export default function ModalCreateClass({
 
   if (!isOpen) return null;
 
+  const closeModal = () => {
+    if (!formik.isSubmitting) onClose();
+  };
+
   const inputCls = (name: keyof ClassFormValues) =>
     `w-full rounded-lg border px-3 py-2.5 text-sm text-[#1A1B1E] outline-none transition-all duration-150 focus:ring-2 ${
       formik.errors[name]
@@ -122,12 +148,12 @@ export default function ModalCreateClass({
       {/* Overlay */}
       <div
         className="fixed inset-0 z-40 cursor-pointer bg-black/40 backdrop-blur-[2px]"
-        onClick={onClose}
+        onClick={closeModal}
       />
 
       {/* Modal */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-        <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={closeModal}>
+        <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
 
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#E9ECEF] px-6 py-4">
@@ -141,7 +167,9 @@ export default function ModalCreateClass({
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={closeModal}
+              disabled={formik.isSubmitting}
+              aria-label="Đóng"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#868E96] transition hover:bg-[#F8F9FA] hover:text-[#1A1B1E]"
             >
               <X size={18} />
@@ -149,6 +177,9 @@ export default function ModalCreateClass({
           </div>
 
           <form onSubmit={formik.handleSubmit} className="px-6 py-5 space-y-4">
+            {submitError && (
+              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{submitError}</p>
+            )}
 
             {/* Mã lớp */}
             <div>
@@ -184,6 +215,27 @@ export default function ModalCreateClass({
               )}
             </div>
 
+            {!isEdit && (
+              <div>
+                <label htmlFor="class-enrollment-year" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#1A1B1E]">
+                  <Calendar size={13} className="text-[#3B5BDB]" />
+                  Năm tuyển sinh <span className="text-[#C92A2A]">*</span>
+                </label>
+                <input
+                  id="class-enrollment-year"
+                  type="number"
+                  min={2000}
+                  max={2100}
+                  step={1}
+                  className={inputCls('enrollmentYear')}
+                  {...formik.getFieldProps('enrollmentYear')}
+                />
+                {formik.errors.enrollmentYear && (
+                  <p className="mt-1 text-xs text-[#C92A2A]">{formik.errors.enrollmentYear}</p>
+                )}
+              </div>
+            )}
+
             {/* Khoa */}
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#1A1B1E]">
@@ -191,6 +243,7 @@ export default function ModalCreateClass({
                 Khoa <span className="text-[#C92A2A]">*</span>
               </label>
               <select
+                aria-label="Khoa"
                 className={inputCls('facultyId')}
                 value={formik.values.facultyId}
                 onChange={handleFacultyChange}
@@ -214,6 +267,7 @@ export default function ModalCreateClass({
                 Ngành / Chuyên ngành <span className="text-[#C92A2A]">*</span>
               </label>
               <select
+                aria-label="Ngành / Chuyên ngành"
                 className={inputCls('majorId')}
                 disabled={!selectedFacultyId || majorLoading}
                 {...formik.getFieldProps('majorId')}
@@ -277,7 +331,8 @@ export default function ModalCreateClass({
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={closeModal}
+                  disabled={formik.isSubmitting}
                   className="cursor-pointer rounded-lg border border-[#DEE2E6] bg-white px-5 py-2 text-sm font-semibold text-[#495057] transition hover:bg-[#F8F9FA]"
                 >
                   Hủy
@@ -287,7 +342,7 @@ export default function ModalCreateClass({
                   disabled={formik.isSubmitting}
                   className="cursor-pointer rounded-lg bg-[#0B3A82] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#104E92] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isEdit ? 'Cập nhật' : 'Tạo lớp'}
+                  {formik.isSubmitting ? 'Đang lưu…' : isEdit ? 'Cập nhật' : 'Tạo lớp'}
                 </button>
               </div>
             </div>

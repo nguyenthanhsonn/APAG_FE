@@ -107,7 +107,7 @@ export interface AddStudentFormValues {
 export interface ModalCreateClassProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (values: ClassFormValues) => void;
+  onSubmit: (values: ClassFormValues) => Promise<void>;
   editData?: Class | null;
   faculties?: Faculty[];
   majors?: Major[];

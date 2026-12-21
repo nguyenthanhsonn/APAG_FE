@@ -4,17 +4,19 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Edit, Trash2, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
 import { API_Admin } from '../../api/API_Admin';
-import type { Class, Faculty, Major, ClassTableRow } from '../../types';
+import type { Class, Faculty, Major, ClassTableRow, ClassFormValues } from '../../types';
 import ModalCreateClass from '../../components/admin/modalCreateClass';
 import ModalConfirm from '../../components/common/modalConfirm';
 import SearchFilterBar from '../../components/admin/SearchFilterBar';
 import DataTable, { type Column } from '../../components/admin/DataTable';
 import { getUserFriendlyError, toArray } from '../../utils/adminData';
 import { AdminClassList } from './ClassList';
+import { useToast } from '../../components/common/ToastProvider';
 import { useAdminUrlState } from '../../utils/adminUrlState';
 
 export const AdminClasses = () => {
   const router = useRouter();
+  const toast = useToast();
   const [classes, setClasses] = useState<ClassTableRow[]>([]);
   const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [majors, setMajors] = useState<Major[]>([]);
@@ -139,8 +141,24 @@ export const AdminClasses = () => {
     setEditingClass(null);
   };
 
-  const handleSubmitModal = () => {
-    setErrorMsg('Chưa có API tạo/cập nhật lớp học.');
+  const handleSubmitModal = async (values: ClassFormValues) => {
+    if (editingClass) {
+      throw new Error('Trang này chưa hỗ trợ lưu thay đổi thông tin lớp.');
+    }
+    if (values.enrollmentYear === '') {
+      throw new Error('Vui lòng nhập năm tuyển sinh.');
+    }
+
+    const created = await API_Admin.createClass({
+      code: values.code.trim().toUpperCase(),
+      name: values.name.trim(),
+      majorId: values.majorId,
+      enrollmentYear: values.enrollmentYear,
+    });
+    toast.success(`Đã tạo lớp ${created.code}.`);
+    setPage(1);
+    setQuery({ page: 1 });
+    await loadData();
   };
 
   const columns: Column<ClassTableRow>[] = [

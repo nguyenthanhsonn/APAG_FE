@@ -159,6 +159,19 @@ test('mounted screens keep independent versions; refreshing another screen canno
   assert.equal(expected, 0);
 });
 
+test('admin sends class creation fields to the class catalog endpoint', async () => {
+  const { createAdminApi } = require('../src/api/API_Admin.ts');
+  const admin = createAdminApi(new EvaluationTransport());
+  const payload = { code: 'TEST-CLASS', name: 'Lớp thử', majorId: 'major-id', enrollmentYear: 2026 };
+  axiosInstance.defaults.adapter = async config => {
+    assert.equal(config.method, 'post');
+    assert.equal(config.url, '/admin/classes');
+    assert.deepEqual(JSON.parse(config.data), payload);
+    return response(config, { id: 'class-id', ...payload });
+  };
+  assert.equal((await admin.createClass(payload)).id, 'class-id');
+});
+
 test('admin creates a class leader for a class, rotates the password, and locks or unlocks the account', async () => {
   const { createAdminApi } = require('../src/api/API_Admin.ts');
   const admin = createAdminApi(new EvaluationTransport());
