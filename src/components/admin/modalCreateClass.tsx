@@ -89,9 +89,11 @@ export default function ModalCreateClass({
   }, [isOpen, editData, resetForm]);
 
   useEffect(() => {
+    let stale = false;
     const loadMajorsByFaculty = async () => {
       if (!isOpen || !selectedFacultyId) {
         setMajorOptions([]);
+        setMajorLoading(false);
         return;
       }
 
@@ -107,21 +109,29 @@ export default function ModalCreateClass({
           faculty: m.faculty,
           isActive: m.isActive ?? true,
         }));
-        setMajorOptions(nextMajors);
+        if (!stale) setMajorOptions(nextMajors);
       } catch (err) {
+        if (stale) return;
         setMajorOptions([]);
         setMajorError(getUserFriendlyError(err, 'Không thể tải danh sách ngành trong khoa.'));
       } finally {
-        setMajorLoading(false);
+        if (!stale) setMajorLoading(false);
       }
     };
 
-    loadMajorsByFaculty();
+    void loadMajorsByFaculty();
+    return () => { stale = true; };
   }, [isOpen, selectedFacultyId]);
 
   const filteredMajors = majorOptions.length > 0
     ? majorOptions
     : majors.filter((m) => m.facultyId === selectedFacultyId && m.isActive);
+
+  const keepCurrentFaculty = editData?.facultyId === selectedFacultyId
+    && !faculties.some((faculty) => faculty.isActive && faculty.id === selectedFacultyId);
+  const keepCurrentMajor = editData?.facultyId === selectedFacultyId
+    && editData?.majorId === formik.values.majorId
+    && !filteredMajors.some((major) => major.id === editData.majorId);
 
   const handleFacultyChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     formik.setFieldValue('facultyId', e.target.value);
@@ -215,26 +225,24 @@ export default function ModalCreateClass({
               )}
             </div>
 
-            {!isEdit && (
-              <div>
-                <label htmlFor="class-enrollment-year" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#1A1B1E]">
-                  <Calendar size={13} className="text-[#3B5BDB]" />
-                  Năm tuyển sinh <span className="text-[#C92A2A]">*</span>
-                </label>
-                <input
-                  id="class-enrollment-year"
-                  type="number"
-                  min={2000}
-                  max={2100}
-                  step={1}
-                  className={inputCls('enrollmentYear')}
-                  {...formik.getFieldProps('enrollmentYear')}
-                />
-                {formik.errors.enrollmentYear && (
-                  <p className="mt-1 text-xs text-[#C92A2A]">{formik.errors.enrollmentYear}</p>
-                )}
-              </div>
-            )}
+            <div>
+              <label htmlFor="class-enrollment-year" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#1A1B1E]">
+                <Calendar size={13} className="text-[#3B5BDB]" />
+                Năm tuyển sinh <span className="text-[#C92A2A]">*</span>
+              </label>
+              <input
+                id="class-enrollment-year"
+                type="number"
+                min={2000}
+                max={2100}
+                step={1}
+                className={inputCls('enrollmentYear')}
+                {...formik.getFieldProps('enrollmentYear')}
+              />
+              {formik.errors.enrollmentYear && (
+                <p className="mt-1 text-xs text-[#C92A2A]">{formik.errors.enrollmentYear}</p>
+              )}
+            </div>
 
             {/* Khoa */}
             <div>
@@ -249,6 +257,9 @@ export default function ModalCreateClass({
                 onChange={handleFacultyChange}
               >
                 <option value="">-- Chọn khoa --</option>
+                {keepCurrentFaculty && (
+                  <option value={selectedFacultyId}>{faculties.find((faculty) => faculty.id === selectedFacultyId)?.name ?? 'Khoa hiện tại'}</option>
+                )}
                 {faculties
                   .filter((f) => f.isActive)
                   .map((f) => (
@@ -275,6 +286,9 @@ export default function ModalCreateClass({
                 <option value="">
                   {!selectedFacultyId ? '-- Chọn khoa trước --' : majorLoading ? 'Đang tải ngành...' : '-- Chọn ngành --'}
                 </option>
+                {keepCurrentMajor && (
+                  <option value={formik.values.majorId}>{editData.major?.name ?? 'Ngành hiện tại'}</option>
+                )}
                 {filteredMajors.map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
@@ -285,7 +299,7 @@ export default function ModalCreateClass({
               {majorError && (
                 <p className="mt-1 text-xs text-[#C92A2A]">{majorError}</p>
               )}
-              {formik.values.facultyId && !majorLoading && !majorError && filteredMajors.length === 0 && (
+              {formik.values.facultyId && !majorLoading && !majorError && filteredMajors.length === 0 && !keepCurrentMajor && (
                 <p className="mt-1 text-xs text-[#E67700]">
                   Khoa này chưa có ngành nào. Vui lòng tạo ngành trước.
                 </p>
@@ -339,7 +353,7 @@ export default function ModalCreateClass({
                 </button>
                 <button
                   type="submit"
-                  disabled={formik.isSubmitting}
+                  disabled={formik.isSubmitting || majorLoading}
                   className="cursor-pointer rounded-lg bg-[#0B3A82] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#104E92] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {formik.isSubmitting ? 'Đang lưu…' : isEdit ? 'Cập nhật' : 'Tạo lớp'}

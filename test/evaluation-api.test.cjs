@@ -172,6 +172,23 @@ test('admin sends class creation fields to the class catalog endpoint', async ()
   assert.equal((await admin.createClass(payload)).id, 'class-id');
 });
 
+test('admin edits and deletes a class using its class ID', async () => {
+  const { createAdminApi } = require('../src/api/API_Admin.ts');
+  const admin = createAdminApi(new EvaluationTransport());
+  const payload = { name: 'Lớp đã sửa', enrollmentYear: 2025 };
+  const calls = [];
+  axiosInstance.defaults.adapter = async config => {
+    calls.push([config.method, config.url, config.data ? JSON.parse(config.data) : undefined]);
+    return response(config, { id: 'class-id' });
+  };
+  await admin.updateClass('class-id', payload);
+  await admin.deleteClass('class-id');
+  assert.deepEqual(calls, [
+    ['patch', '/admin/classes/class-id', payload],
+    ['delete', '/admin/classes/class-id', undefined],
+  ]);
+});
+
 test('admin creates a class leader for a class, rotates the password, and locks or unlocks the account', async () => {
   const { createAdminApi } = require('../src/api/API_Admin.ts');
   const admin = createAdminApi(new EvaluationTransport());

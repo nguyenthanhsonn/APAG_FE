@@ -28,8 +28,7 @@ export const AdminClasses = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingClass, setEditingClass] = useState<Class | null>(null);
 
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingDeleteClass, setPendingDeleteClass] = useState<ClassTableRow | null>(null);
 
   const [facultyFilter, setFacultyFilter] = useState(() => getValue('facultyId'));
   const [majorFilter, setMajorFilter] = useState(() => getValue('majorId'));
@@ -120,15 +119,22 @@ export const AdminClasses = () => {
     return matchSearch && matchFaculty && matchMajor;
   });
 
-  const handleDelete = (id: string) => {
-    setPendingDeleteId(id);
-    setConfirmOpen(true);
+  const reloadFirstPage = async () => {
+    setPage(1);
+    setQuery({ page: 1 });
+    await loadData();
   };
 
-  const handleConfirmDelete = () => {
-    setErrorMsg('Chưa có API xóa lớp học.');
-    setConfirmOpen(false);
-    setPendingDeleteId(null);
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteClass) return;
+    try {
+      await API_Admin.deleteClass(pendingDeleteClass.id);
+      toast.success(`Đã xóa lớp ${pendingDeleteClass.code}.`);
+      setPendingDeleteClass(null);
+      await reloadFirstPage();
+    } catch (err) {
+      toast.error(getUserFriendlyError(err, 'Không thể xóa lớp. Vui lòng thử lại.'));
+    }
   };
 
   const handleOpenEdit = (cls: Class) => {
@@ -142,23 +148,35 @@ export const AdminClasses = () => {
   };
 
   const handleSubmitModal = async (values: ClassFormValues) => {
-    if (editingClass) {
-      throw new Error('Trang này chưa hỗ trợ lưu thay đổi thông tin lớp.');
-    }
     if (values.enrollmentYear === '') {
       throw new Error('Vui lòng nhập năm tuyển sinh.');
     }
 
-    const created = await API_Admin.createClass({
+    const payload = {
       code: values.code.trim().toUpperCase(),
       name: values.name.trim(),
       majorId: values.majorId,
       enrollmentYear: values.enrollmentYear,
-    });
+    };
+
+    if (editingClass) {
+      const changes = {
+        ...(payload.code !== editingClass.code && { code: payload.code }),
+        ...(payload.name !== editingClass.name && { name: payload.name }),
+        ...(payload.majorId !== editingClass.majorId && { majorId: payload.majorId }),
+        ...(payload.enrollmentYear !== editingClass.enrollmentYear && { enrollmentYear: payload.enrollmentYear }),
+      };
+      if (Object.keys(changes).length === 0) return;
+
+      const updated = await API_Admin.updateClass(editingClass.id, changes);
+      toast.success(`Đã cập nhật lớp ${updated.code}.`);
+      await loadData();
+      return;
+    }
+
+    const created = await API_Admin.createClass(payload);
     toast.success(`Đã tạo lớp ${created.code}.`);
-    setPage(1);
-    setQuery({ page: 1 });
-    await loadData();
+    await reloadFirstPage();
   };
 
   const columns: Column<ClassTableRow>[] = [
@@ -205,7 +223,7 @@ export const AdminClasses = () => {
           <button
             onClick={(event) => {
               event.stopPropagation();
-              handleDelete(row.id);
+              setPendingDeleteClass(row);
             }}
             className="p-2 cursor-pointer text-red-600 hover:bg-red-50 rounded-lg"
             title="Xóa"
@@ -344,18 +362,15 @@ export const AdminClasses = () => {
       />
 
       <ModalConfirm
-        isOpen={confirmOpen}
-        title="Xác nhận xóa"
-        message={`Bạn có chắc muốn xóa lớp học ${classes.find((c) => c.id === pendingDeleteId)?.name}? Tất cả dữ liệu của lớp bao gồm cả sinh viên sẽ bị mất.`}
-        targetName={classes.find((c) => c.id === pendingDeleteId)?.name}
+        isOpen={pendingDeleteClass !== null}
+        title="Xác nhận xóa lớp"
+        message={pendingDeleteClass ? `Xóa lớp ${pendingDeleteClass.code} khỏi danh sách? Hệ thống chỉ cho phép xóa lớp không có sinh viên đang theo học và chưa có phiếu đánh giá.` : ''}
+        targetName={pendingDeleteClass?.code}
         type="danger"
         confirmText="Xóa ngay"
         cancelText="Hủy bỏ"
         onConfirm={handleConfirmDelete}
-        onCancel={() => {
-          setConfirmOpen(false);
-          setPendingDeleteId(null);
-        }}
+        onCancel={() => setPendingDeleteClass(null)}
       />
     </div>
   );

@@ -56,6 +56,13 @@ export type TrainingDepartmentFacultyStat = {
   excellentGoodCount: number;
 };
 
+type ClassCatalogPayload = {
+  code: string;
+  name: string;
+  majorId: string;
+  enrollmentYear: number;
+};
+
 type EvaluationDetail = AdminEvaluationItem & {
   totalScore: number;
   note: string | null;
@@ -428,13 +435,16 @@ export function createAdminApi(
     });
   }
 
-  async function createClass(payload: {
-    code: string;
-    name: string;
-    majorId: string;
-    enrollmentYear: number;
-  }) {
+  async function createClass(payload: ClassCatalogPayload) {
     return post<AdminClass>("/admin/classes", payload);
+  }
+
+  async function updateClass(id: string, payload: Partial<ClassCatalogPayload>) {
+    return patch<AdminClass>(`/admin/classes/${id}`, payload);
+  }
+
+  async function deleteClass(id: string) {
+    return del<AdminClass>(`/admin/classes/${id}`);
   }
 
   /** Lấy danh sách lớp thuộc một ngành để dựng cây Ngành -> Lớp. */
@@ -758,6 +768,8 @@ export function createAdminApi(
     confirmImportMajors,
     getClasses,
     createClass,
+    updateClass,
+    deleteClass,
     getMajorClasses,
     getClassById,
     getAdvisorClassById,
