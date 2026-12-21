@@ -159,6 +159,38 @@ test('mounted screens keep independent versions; refreshing another screen canno
   assert.equal(expected, 0);
 });
 
+test('admin creates a class leader for a class, rotates the password, and locks or unlocks the account', async () => {
+  const { createAdminApi } = require('../src/api/API_Admin.ts');
+  const admin = createAdminApi(new EvaluationTransport());
+  const calls = [];
+  axiosInstance.defaults.adapter = async config => {
+    calls.push([config.method, config.url, JSON.parse(config.data)]);
+    if (config.url.endsWith('/password')) {
+      return { status: 204, data: '', statusText: 'No Content', headers: {}, config };
+    }
+    return response(config, { id: 'leader-id' });
+  };
+
+  const account = {
+    role: 'class_leader',
+    classId: 'class-id',
+    username: 'lt-test',
+    fullName: 'Lớp trưởng TEST',
+    password: 'test-first-password',
+  };
+  await admin.createUser(account);
+  await admin.resetClassLeaderPassword('leader-id', 'test-next-password');
+  await admin.updateAccountStatus('leader-id', 'class_leader', { isActive: false });
+  await admin.updateAccountStatus('leader-id', 'class_leader', { isActive: true });
+
+  assert.deepEqual(calls, [
+    ['post', '/admin/users', account],
+    ['patch', '/admin/users/leader-id/password', { newPassword: 'test-next-password' }],
+    ['patch', '/admin/users/leader-id/lock', { locked: true }],
+    ['patch', '/admin/users/leader-id/lock', { locked: false }],
+  ]);
+});
+
 test('scoped admin API translates selected bulk payload and shares versions with reviewer class forwarding', async () => {
   const { createAdminApi } = require('../src/api/API_Admin.ts');
   const transport = new EvaluationTransport();

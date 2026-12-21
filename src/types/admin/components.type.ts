@@ -141,6 +141,10 @@ export interface ModalCreateStudentProps {
   onClose: () => void;
   onSubmit: (values: StudentFormValues) => Promise<void> | void;
   editData?: StudentFormValues | null;
+  occupiedClassIds?: ReadonlySet<string>;
+  classesLoading?: boolean;
+  classesError?: string;
+  onRetryClasses?: () => void;
   faculties?: Faculty[];
   classes?: Class[];
 }
