@@ -56,6 +56,19 @@ export type TrainingDepartmentFacultyStat = {
   excellentGoodCount: number;
 };
 
+export interface ClassImportPreview {
+  importToken: string;
+  previewCount: number;
+  failedCount: number;
+  previewClasses: Array<{
+    code: string;
+    name: string;
+    facultyName: string;
+    majorName: string;
+    enrollmentYear: number;
+  }>;
+}
+
 type ClassCatalogPayload = {
   code: string;
   name: string;
@@ -447,6 +460,25 @@ export function createAdminApi(
     return del<AdminClass>(`/admin/classes/${id}`);
   }
 
+  async function downloadClassImportTemplate() {
+    const res = await axiosInstance.get<Blob>("/admin/classes/import-template", {
+      responseType: "blob",
+    });
+    return res.data;
+  }
+
+  async function previewClassImport(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return post<ClassImportPreview>("/admin/classes/import", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
+
+  async function confirmClassImport(importToken: string) {
+    return post<{ createdCount: number }>("/admin/classes/import/confirm", { importToken });
+  }
+
   /** Lấy danh sách lớp thuộc một ngành để dựng cây Ngành -> Lớp. */
   async function getMajorClasses(majorId: string, query?: AdminTreeListQuery) {
     return get<PaginatedResponse<AdminClass> | AdminClass[]>(
@@ -770,6 +802,9 @@ export function createAdminApi(
     createClass,
     updateClass,
     deleteClass,
+    downloadClassImportTemplate,
+    previewClassImport,
+    confirmClassImport,
     getMajorClasses,
     getClassById,
     getAdvisorClassById,

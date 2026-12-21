@@ -6,6 +6,7 @@ import { Plus, Edit, Trash2, Loader2, AlertCircle, ChevronDown } from 'lucide-re
 import { API_Admin } from '../../api/API_Admin';
 import type { Class, Faculty, Major, ClassTableRow, ClassFormValues } from '../../types';
 import ModalCreateClass from '../../components/admin/modalCreateClass';
+import ModalImportClasses from '../../components/admin/ModalImportClasses';
 import ModalConfirm from '../../components/common/modalConfirm';
 import SearchFilterBar from '../../components/admin/SearchFilterBar';
 import DataTable, { type Column } from '../../components/admin/DataTable';
@@ -26,6 +27,7 @@ export const AdminClasses = () => {
 
   const [searchTerm, setSearchTerm] = useState(() => getValue('search'));
   const [showModal, setShowModal] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [editingClass, setEditingClass] = useState<Class | null>(null);
 
   const [pendingDeleteClass, setPendingDeleteClass] = useState<ClassTableRow | null>(null);
@@ -356,10 +358,21 @@ export const AdminClasses = () => {
         isOpen={showModal}
         onClose={handleCloseModal}
         onSubmit={handleSubmitModal}
+        onImport={() => {
+          handleCloseModal();
+          setShowImport(true);
+        }}
         editData={editingClass}
         faculties={faculties}
         majors={majors}
       />
+
+      {showImport && (
+        <ModalImportClasses
+          onClose={() => setShowImport(false)}
+          onSuccess={() => { void reloadFirstPage(); }}
+        />
+      )}
 
       <ModalConfirm
         isOpen={pendingDeleteClass !== null}
