@@ -51,6 +51,7 @@ export default function ModalCreateClass({
   isOpen,
   onClose,
   onSubmit,
+  onImport,
   editData,
   faculties = [],
   majors = [],
@@ -332,7 +333,8 @@ export default function ModalCreateClass({
               {!isEdit ? (
                 <button
                   type="button"
-                  onClick={() => alert('Tính năng import Excel cho quản lý Lớp học sẽ được hỗ trợ ở phiên bản tiếp theo.')}
+                  onClick={onImport}
+                  disabled={formik.isSubmitting}
                   className="flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-600 bg-white px-4 py-2 text-xs font-bold text-emerald-600 transition hover:bg-emerald-50 select-none"
                 >
                   <Download size={13} />

@@ -189,6 +189,36 @@ test('admin edits and deletes a class using its class ID', async () => {
   ]);
 });
 
+test('admin class import downloads an Excel template and separates preview from confirmation', async () => {
+  const { createAdminApi } = require('../src/api/API_Admin.ts');
+  const admin = createAdminApi(new EvaluationTransport());
+  const template = new Blob(['test-template']);
+  const file = new File(['excel-fixture'], 'test-classes.xlsx');
+  const calls = [];
+  axiosInstance.defaults.adapter = async config => {
+    calls.push([config.method, config.url]);
+    if (config.url.endsWith('/import-template')) {
+      assert.equal(config.responseType, 'blob');
+      return { ...response(config, null), data: template };
+    }
+    if (config.url.endsWith('/import')) {
+      assert.equal(config.data.get('file').name, file.name);
+      return response(config, { importToken: 'preview-token', previewCount: 1 });
+    }
+    assert.deepEqual(JSON.parse(config.data), { importToken: 'preview-token' });
+    return response(config, { createdCount: 1 });
+  };
+  assert.equal(await admin.downloadClassImportTemplate(), template);
+  const preview = await admin.previewClassImport(file);
+  assert.equal(calls.length, 2);
+  assert.equal((await admin.confirmClassImport(preview.importToken)).createdCount, 1);
+  assert.deepEqual(calls, [
+    ['get', '/admin/classes/import-template'],
+    ['post', '/admin/classes/import'],
+    ['post', '/admin/classes/import/confirm'],
+  ]);
+});
+
 test('admin creates a class leader for a class, rotates the password, and locks or unlocks the account', async () => {
   const { createAdminApi } = require('../src/api/API_Admin.ts');
   const admin = createAdminApi(new EvaluationTransport());
