@@ -305,7 +305,7 @@ export async function request<T>(
       requestConfig,
       async (prepared) => {
         const res = await axiosInstance<ApiResponse<T>>(prepared);
-        return res.data.data as LegacyApiData<T>;
+        return res.data?.data as LegacyApiData<T>;
       },
     );
   } catch (error) {

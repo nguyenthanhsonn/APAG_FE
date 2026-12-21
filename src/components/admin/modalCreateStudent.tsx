@@ -80,6 +80,10 @@ export default function ModalCreateStudent({
   editData,
   faculties = [],
   classes = [],
+  occupiedClassIds,
+  classesLoading = false,
+  classesError,
+  onRetryClasses,
 }: ModalCreateStudentProps) {
   const isEdit = !!editData;
   const [submitError, setSubmitError] = useState('');
@@ -116,6 +120,12 @@ export default function ModalCreateStudent({
   }, [isOpen, editData]);
 
   if (!isOpen) return null;
+
+  const isClassLeader = formik.values.role === 'class_leader';
+  const fixedLeader = isEdit && isClassLeader;
+  const classRequired = !fixedLeader && ['advisor', 'class_leader'].includes(formik.values.role);
+  const classOptions = classes.filter((item) => item.isActive !== false);
+  const selectedClassOccupied = isClassLeader && !fixedLeader && occupiedClassIds?.has(formik.values.classId);
 
   const inputCls = (name: string) => {
     const hasError = !!formik.errors[name as keyof StudentFormValues];
@@ -172,6 +182,7 @@ export default function ModalCreateStudent({
                     type="text"
                     className={inputCls('username')}
                     placeholder="Nhập tên đăng nhập"
+                    readOnly={fixedLeader}
                     {...formik.getFieldProps('username')}
                   />
                 </Field>
@@ -179,6 +190,7 @@ export default function ModalCreateStudent({
                 <Field label="Mật khẩu" icon={Lock} required={!isEdit} error={formik.errors.password}>
                   <input
                     type="password"
+                    autoComplete="new-password"
                     className={`${inputCls('password')} ${isEdit ? 'cursor-not-allowed bg-[#F1F3F5] text-[#868E96]' : ''}`}
                     placeholder={isEdit ? 'Không đổi mật khẩu tại đây' : 'Nhập mật khẩu'}
                     disabled={isEdit}
@@ -189,11 +201,16 @@ export default function ModalCreateStudent({
 
               <Field label="Vai trò" icon={ShieldCheck} required error={formik.errors.role}>
                 <select
+                  aria-label="Vai trò"
                   className={inputCls('role')}
                   value={formik.values.role}
+                  disabled={fixedLeader}
                   onChange={(e) => {
                     const nextRole = e.target.value;
                     formik.setFieldValue('role', nextRole);
+                    if (nextRole === 'class_leader' || isClassLeader) {
+                      formik.setFieldValue('classId', '');
+                    }
                     if (nextRole !== 'faculty') {
                       formik.setFieldValue('facultyId', '');
                     }
@@ -203,7 +220,7 @@ export default function ModalCreateStudent({
                   }}
                 >
                   <option value="admin">Quản trị viên</option>
-                  <option value="class_leader">Lớp trưởng</option>
+                  {(!isEdit || fixedLeader) && <option value="class_leader">Lớp trưởng</option>}
                   <option value="advisor">Cố vấn học tập</option>
                   <option value="faculty">Khoa</option>
                   <option value="training_department">Phòng Đào tạo</option>
@@ -232,19 +249,47 @@ export default function ModalCreateStudent({
               {['advisor', 'class_leader'].includes(formik.values.role) && (
                 <Field label="Lớp phụ trách" icon={GraduationCap} required error={formik.errors.classId}>
                   <select
+                    aria-label="Lớp phụ trách"
                     className={inputCls('classId')}
                     value={formik.values.classId}
-                    onChange={(e) => formik.setFieldValue('classId', e.target.value)}
+                    disabled={fixedLeader || classesLoading || !!classesError}
+                    onChange={(e) => {
+                      const classId = e.target.value;
+                      const selected = classOptions.find((item) => item.id === classId);
+                      formik.setFieldValue('classId', classId);
+                      if (isClassLeader && selected) {
+                        formik.setFieldValue('username', `lt-${selected.code.toLowerCase()}`);
+                        formik.setFieldValue('fullName', `Lớp trưởng ${selected.code}`);
+                      }
+                    }}
                   >
-                    <option value="">-- Chọn lớp --</option>
-                    {classes
-                      .filter((classItem) => classItem.isActive !== false)
-                      .map((classItem) => (
-                        <option key={classItem.id} value={classItem.id}>
+                    <option value="">{classesLoading ? 'Đang tải danh sách lớp…' : '-- Chọn lớp --'}</option>
+                    {fixedLeader && !classOptions.some((item) => item.id === formik.values.classId) && (
+                      <option value={formik.values.classId}>Lớp đã phân công</option>
+                    )}
+                    {classOptions.map((classItem) => {
+                      const occupied = isClassLeader && !fixedLeader && occupiedClassIds?.has(classItem.id);
+                      return (
+                        <option key={classItem.id} value={classItem.id} disabled={occupied}>
                           {[classItem.code, classItem.name].filter(Boolean).join(' - ')}
+                          {occupied ? ' (đã có tài khoản lớp trưởng)' : ''}
                         </option>
-                      ))}
+                      );
+                    })}
                   </select>
+                  {classRequired && classesError && (
+                    <p role="alert" className="mt-1 text-xs text-red-700">
+                      {classesError}{' '}
+                      <button type="button" className="font-semibold underline" onClick={onRetryClasses}>Thử lại</button>
+                    </p>
+                  )}
+                  {selectedClassOccupied && (
+                    <p role="alert" className="mt-1 text-xs text-red-700">Lớp đã có tài khoản lớp trưởng. Vui lòng chọn lớp khác.</p>
+                  )}
+                  {isClassLeader && !isEdit && !classesLoading && !classesError &&
+                    !classOptions.some((item) => !occupiedClassIds?.has(item.id)) && (
+                      <p className="mt-1 text-xs text-gray-600">Không có lớp đang hoạt động cần cấp tài khoản lớp trưởng.</p>
+                    )}
                 </Field>
               )}
 
@@ -308,7 +353,7 @@ export default function ModalCreateStudent({
                 </button>
                 <button
                   type="submit"
-                  disabled={formik.isSubmitting}
+                  disabled={formik.isSubmitting || selectedClassOccupied || (classRequired && (classesLoading || !!classesError))}
                   className="flex cursor-pointer items-center gap-2 rounded-lg bg-[#0B3A82] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#104E92] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isEdit ? 'Cập nhật' : 'Thêm người dùng'}

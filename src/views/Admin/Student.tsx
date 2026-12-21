@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Edit, Trash2, Lock, Unlock, AlertCircle, ChevronDown, UserPlus } from 'lucide-react';
+import { Edit, Trash2, Lock, Unlock, AlertCircle, ChevronDown, KeyRound, UserPlus } from 'lucide-react';
 import ModalCreateStudent from '../../components/admin/modalCreateStudent';
-import { Class, Faculty, StudentManagementItem, StudentFormValues, UpdateUserPayload, type InternalUserRole } from '../../types';
+import { Class, Faculty, StudentManagementItem, StudentFormValues, UpdateUserPayload, type PaginatedResponse, type InternalUserRole } from '../../types';
+import ResetClassLeaderPasswordDialog from '../../components/admin/ResetClassLeaderPasswordDialog';
 import ModalConfirm from '../../components/common/modalConfirm';
 import SearchFilterBar from '../../components/admin/SearchFilterBar';
 import DataTable, { type Column } from '../../components/admin/DataTable';
@@ -11,6 +12,19 @@ import { API_Admin } from '../../api/API_Admin';
 import { useToast } from '../../components/common/ToastProvider';
 import { getUserFriendlyError, toArray } from '../../utils/adminData';
 import { useAdminUrlState } from '../../utils/adminUrlState';
+
+async function loadAllPages<T>(loadPage: (page: number, limit: number) => Promise<PaginatedResponse<T> | T[]>) {
+  const limit = 100;
+  const first = await loadPage(1, limit);
+  if (Array.isArray(first)) return first;
+
+  const items = [...toArray(first)];
+  const pageCount = Math.ceil(first.total / (first.limit ?? limit));
+  for (let page = 2; page <= pageCount; page += 1) {
+    items.push(...toArray(await loadPage(page, limit)));
+  }
+  return items;
+}
 
 export const AdminUsers = () => {
   const toast = useToast();
@@ -20,6 +34,10 @@ export const AdminUsers = () => {
   const [classes, setClasses] = useState<Class[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
 
+  const [occupiedClassIds, setOccupiedClassIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [classesLoading, setClassesLoading] = useState(false);
+  const [classesError, setClassesError] = useState('');
+  const [handoverUser, setHandoverUser] = useState<StudentManagementItem | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentFormValues | null>(null);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
@@ -70,13 +88,29 @@ export const AdminUsers = () => {
     isActive: u.isActive,
   });
 
+  const fetchClasses = async () => {
+    setClassesLoading(true);
+    setClassesError('');
+    try {
+      const [classList, leaders] = await Promise.all([
+        loadAllPages((page, limit) => API_Admin.getClasses({ page, limit })),
+        loadAllPages((page, limit) =>
+          API_Admin.getUsers({ role: 'class_leader', includeDeleted: true, page, limit }),
+        ),
+      ]);
+      setClasses(classList);
+      setOccupiedClassIds(new Set(leaders.flatMap((leader) => leader.classId ? [leader.classId] : [])));
+    } catch (err) {
+      setClassesError(getUserFriendlyError(err, 'Không thể tải danh sách lớp.'));
+    } finally {
+      setClassesLoading(false);
+    }
+  };
+
   useEffect(() => {
     const fetchDropdownData = async () => {
       try {
-        const [facultiesResult, classesResult] = await Promise.all([
-          API_Admin.getFaculties({ page: 1, limit: 100 }),
-          API_Admin.getClasses({ page: 1, limit: 100 }),
-        ]);
+        const facultiesResult = await API_Admin.getFaculties({ page: 1, limit: 100 });
         setFaculties(
           toArray(facultiesResult as any).map((faculty: any) => ({
             id: faculty.id || faculty._id || '',
@@ -85,23 +119,12 @@ export const AdminUsers = () => {
             isActive: faculty.isActive ?? true,
           })),
         );
-        setClasses(
-          toArray(classesResult as any).map((classItem: any) => ({
-            id: classItem.id || classItem._id || '',
-            code: classItem.code || '',
-            name: classItem.name || '',
-            majorId: classItem.majorId || classItem.major?.id || '',
-            facultyId: classItem.facultyId || classItem.faculty?.id || classItem.major?.facultyId || '',
-            isActive: classItem.isActive ?? true,
-          })),
-        );
       } catch {
         setFaculties([]);
-        setClasses([]);
       }
     };
 
-    fetchDropdownData();
+    void fetchDropdownData();
   }, []);
 
   const fetchStudents = async () => {
@@ -145,7 +168,7 @@ export const AdminUsers = () => {
 
   const handleDelete = (id: string) => {
     const s = students.find((item) => item.id === id);
-    if (!s) return;
+    if (!s || s.role === 'class_leader') return;
     setPendingStudent(s);
     setConfirmType('delete');
   };
@@ -197,6 +220,7 @@ export const AdminUsers = () => {
     });
     setEditingUserId(s.id);
     setShowModal(true);
+    void fetchClasses();
   };
 
   const handleCloseModal = () => {
@@ -270,6 +294,7 @@ export const AdminUsers = () => {
       setEditingStudent(null);
       setEditingUserId(null);
     } catch (err) {
+      if (!editingUserId && values.role === 'class_leader') void fetchClasses();
       const friendlyMessage = getUserFriendlyError(err, 'Không thể lưu thông tin người dùng. Vui lòng kiểm tra lại thông tin đã nhập.');
       setErrorMsg(friendlyMessage);
       throw new Error(friendlyMessage);
@@ -289,7 +314,19 @@ export const AdminUsers = () => {
       key: 'fullName',
       label: 'Họ tên',
       width: '40%',
-      render: (val) => <span className="font-medium text-[#1A1B1E]">{val as string}</span>,
+      render: (val, row) => {
+        const classCode = row.managedClasses?.[0]?.code;
+        return (
+          <div>
+            <span className="font-medium text-[#1A1B1E]">{val as string}</span>
+            {row.role === 'class_leader' && (
+              <p className="mt-0.5 text-xs text-gray-600">
+                {classCode && `Lớp ${classCode} · `}{row.username}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'role',
@@ -337,16 +374,29 @@ export const AdminUsers = () => {
             onClick={() => handleToggleActive(row.id)}
             className="p-2 cursor-pointer text-orange-600 hover:bg-orange-50 rounded-lg"
             title={row.isActive ? 'Khóa tài khoản' : 'Mở khóa'}
+            aria-label={`${row.isActive ? 'Khóa' : 'Mở khóa'} tài khoản ${row.username}`}
           >
             {row.isActive ? <Lock size={18} /> : <Unlock size={18} />}
           </button>
-          <button
-            onClick={() => handleDelete(row.id)}
-            className="p-2 cursor-pointer text-red-600 hover:bg-red-50 rounded-lg"
-            title="Xóa"
-          >
-            <Trash2 size={18} />
-          </button>
+          {row.role === 'class_leader' ? (
+            <button
+              type="button"
+              onClick={() => setHandoverUser(row)}
+              className="p-2 cursor-pointer text-blue-600 hover:bg-blue-50 rounded-lg"
+              title="Đặt lại mật khẩu để bàn giao"
+              aria-label={`Đặt lại mật khẩu cho ${row.username}`}
+            >
+              <KeyRound size={18} />
+            </button>
+          ) : (
+            <button
+              onClick={() => handleDelete(row.id)}
+              className="p-2 cursor-pointer text-red-600 hover:bg-red-50 rounded-lg"
+              title="Xóa"
+            >
+              <Trash2 size={18} />
+            </button>
+          )}
         </div>
       ),
     },
@@ -452,6 +502,7 @@ export const AdminUsers = () => {
             setEditingStudent(null);
             setEditingUserId(null);
             setShowModal(true);
+            void fetchClasses();
           }}
           className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0B3A82] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/25 transition hover:bg-[#104E92] hover:shadow-xl disabled:opacity-60"
         >
@@ -467,7 +518,24 @@ export const AdminUsers = () => {
         editData={editingStudent}
         faculties={faculties}
         classes={classes}
+        occupiedClassIds={occupiedClassIds}
+        classesLoading={classesLoading}
+        classesError={classesError}
+        onRetryClasses={fetchClasses}
       />
+
+      {handoverUser && (
+        <ResetClassLeaderPasswordDialog
+          key={handoverUser.id}
+          user={handoverUser}
+          onCancel={() => setHandoverUser(null)}
+          onSubmit={async (newPassword) => {
+            await API_Admin.resetClassLeaderPassword(handoverUser.id, newPassword);
+            toast.success('Đã đặt lại mật khẩu và thu hồi các phiên đăng nhập cũ.');
+            setHandoverUser(null);
+          }}
+        />
+      )}
 
       <ModalConfirm
         isOpen={confirmType !== null}
@@ -487,7 +555,7 @@ export const AdminUsers = () => {
         }
         targetName={pendingStudent?.fullName}
         type={confirmType === 'delete' ? 'danger' : 'warning'}
-        hasReasonInput={confirmType === 'lock'}
+        hasReasonInput={confirmType === 'lock' && pendingStudent?.role !== 'class_leader'}
         reasonValue={lockReason}
         onReasonChange={setLockReason}
         confirmText={

@@ -131,6 +131,10 @@ export function createAdminApi(
     });
   }
 
+  async function resetClassLeaderPassword(id: string, newPassword: string) {
+    await patch<void>(`/admin/users/${id}/password`, { newPassword });
+  }
+
   /** Xóa tài khoản sinh viên. */
   async function deleteStudent(id: string) {
     return del<null>(`/admin/students/${id}`);
@@ -703,6 +707,7 @@ export function createAdminApi(
     updateUser,
     deleteUser,
     updateUserStatus,
+    resetClassLeaderPassword,
     deleteStudent,
     updateStudentStatus,
     deleteAccount,
