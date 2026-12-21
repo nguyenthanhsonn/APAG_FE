@@ -428,6 +428,15 @@ export function createAdminApi(
     });
   }
 
+  async function createClass(payload: {
+    code: string;
+    name: string;
+    majorId: string;
+    enrollmentYear: number;
+  }) {
+    return post<AdminClass>("/admin/classes", payload);
+  }
+
   /** Lấy danh sách lớp thuộc một ngành để dựng cây Ngành -> Lớp. */
   async function getMajorClasses(majorId: string, query?: AdminTreeListQuery) {
     return get<PaginatedResponse<AdminClass> | AdminClass[]>(
@@ -748,6 +757,7 @@ export function createAdminApi(
     importMajors,
     confirmImportMajors,
     getClasses,
+    createClass,
     getMajorClasses,
     getClassById,
     getAdvisorClassById,

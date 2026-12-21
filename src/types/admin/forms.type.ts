@@ -16,6 +16,7 @@ export interface ClassFormValues {
   name: string;
   facultyId: string;
   majorId: string;
+  enrollmentYear: number | '';
 }
 
 export interface StudentFormValues {
