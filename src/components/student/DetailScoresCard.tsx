@@ -11,7 +11,7 @@ export const DetailScoresCard = ({ scoreBreakdown }: DetailScoresCardProps) => {
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
           </svg>
         </div>
-        <h3 className="text-sm font-semibold text-slate-800">Chi tiết điểm</h3>
+        <h3 className="text-sm font-semibold text-slate-800">Điểm tự đánh giá theo mục</h3>
       </div>
 
       {/* Score rows */}
@@ -58,7 +58,7 @@ export const DetailScoresCard = ({ scoreBreakdown }: DetailScoresCardProps) => {
 
       {/* Footer: total hint */}
       <div className="mt-5 border-t border-slate-100 pt-4 flex items-center justify-between">
-        <span className="text-xs text-slate-400">Tổng điểm tối đa</span>
+        <span className="text-xs text-slate-400">Tổng điểm tự đánh giá tối đa</span>
         <span className="text-xs font-semibold text-slate-500">100 điểm</span>
       </div>
     </div>
