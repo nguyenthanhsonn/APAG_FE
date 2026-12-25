@@ -91,7 +91,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
     if (data && (data.title || data.message || data.content)) {
       const msg = data.title || 'Bạn có thông báo mới';
       const desc = data.content || data.message || '';
-      toast.info(desc ? `${msg}: ${desc}` : msg);
+      toast.info(msg, desc || undefined);
     }
   }, [fetchNotifications, fetchUnreadCount, toast]);
 

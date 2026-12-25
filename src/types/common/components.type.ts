@@ -16,14 +16,15 @@ export type ToastType = 'success' | 'error' | 'info';
 export interface ToastItem {
   id: number;
   message: string;
+  description?: string;
   type: ToastType;
   duration: number;
 }
 
 export interface ToastContextValue {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
+  success: (message: string, description?: string) => void;
+  error: (message: string, description?: string) => void;
+  info: (message: string, description?: string) => void;
 }
 
 export interface ModalConfirmProps {

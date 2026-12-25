@@ -7,20 +7,23 @@ import type { ToastType, ToastItem, ToastContextValue } from '@/types/common';
 const ToastContext = createContext<ToastContextValue | null>(null);
 const TOAST_DURATION_MS = 4200;
 
-const toastStyles: Record<ToastType, { icon: React.ReactNode; className: string; progressClassName: string }> = {
+const toastStyles: Record<
+  ToastType,
+  { icon: React.ReactNode; iconWrapClassName: string; progressClassName: string }
+> = {
   success: {
-    icon: <CheckCircle size={18} />,
-    className: 'border-green-100 bg-green-50 text-green-700',
-    progressClassName: 'bg-green-500',
+    icon: <CheckCircle size={16} />,
+    iconWrapClassName: 'bg-emerald-50 text-emerald-600',
+    progressClassName: 'bg-emerald-500',
   },
   error: {
-    icon: <XCircle size={18} />,
-    className: 'border-red-100 bg-red-50 text-red-700',
+    icon: <XCircle size={16} />,
+    iconWrapClassName: 'bg-red-50 text-red-600',
     progressClassName: 'bg-red-500',
   },
   info: {
-    icon: <Info size={18} />,
-    className: 'border-blue-100 bg-blue-50 text-blue-700',
+    icon: <Info size={16} />,
+    iconWrapClassName: 'bg-blue-50 text-blue-600',
     progressClassName: 'bg-blue-500',
   },
 };
@@ -40,13 +43,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const pushToast = useCallback(
-    (message: string, type: ToastType) => {
+    (message: string, type: ToastType, description?: string) => {
       const now = Date.now();
+      const dedupeKey = description ? `${message}::${description}` : message;
 
       // Deduplicate: từ chối nếu đã có toast cùng nội dung/loại trong 2 giây qua
       if (
         lastToastRef.current &&
-        lastToastRef.current.message === message &&
+        lastToastRef.current.message === dedupeKey &&
         lastToastRef.current.type === type &&
         now - lastToastRef.current.timestamp < 2000
       ) {
@@ -55,13 +59,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
       // Deduplicate: từ chối nếu hiện đang có toast cùng nội dung/loại đang hiển thị
       setToasts((prev) => {
-        const isDuplicate = prev.some((t) => t.message === message && t.type === type);
+        const isDuplicate = prev.some(
+          (t) => t.message === message && t.description === description && t.type === type
+        );
         if (isDuplicate) return prev;
 
-        lastToastRef.current = { message, type, timestamp: now };
+        lastToastRef.current = { message: dedupeKey, type, timestamp: now };
         const id = now + Math.random();
         window.setTimeout(() => removeToast(id), TOAST_DURATION_MS);
-        return [...prev, { id, message, type, duration: TOAST_DURATION_MS }];
+        return [...prev, { id, message, description, type, duration: TOAST_DURATION_MS }];
       });
     },
     [removeToast]
@@ -71,9 +77,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      success: (message: string) => pushToast(message, 'success'),
-      error: (message: string) => pushToast(message, 'error'),
-      info: (message: string) => pushToast(message, 'info'),
+      success: (message: string, description?: string) => pushToast(message, 'success', description),
+      error: (message: string, description?: string) => pushToast(message, 'error', description),
+      info: (message: string, description?: string) => pushToast(message, 'info', description),
     }),
     [pushToast]
   );
@@ -149,29 +155,42 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {children}
-      <div className="fixed right-4 top-4 z-9999 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2">
+      <div className="fixed right-4 top-4 z-9999 flex w-[calc(100vw-2rem)] max-w-[380px] flex-col gap-2.5">
         {toasts.map((toast) => {
           const style = toastStyles[toast.type];
 
           return (
             <div
               key={toast.id}
-              className={`relative overflow-hidden rounded-xl border text-sm font-semibold shadow-lg shadow-black/10 ${style.className}`}
+              className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-950/[0.03] animate-in fade-in-0 slide-in-from-top-2 duration-200"
               role="status"
             >
-              <div className="flex items-start gap-3 px-4 py-3">
-                <span className="mt-0.5 shrink-0">{style.icon}</span>
-                <p className="min-w-0 flex-1 leading-relaxed">{toast.message}</p>
+              <div className="flex items-start gap-3 px-3.5 py-3">
+                <div
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${style.iconWrapClassName}`}
+                >
+                  {style.icon}
+                </div>
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="text-[13px] font-semibold text-slate-900 leading-snug">
+                    {toast.message}
+                  </p>
+                  {toast.description && (
+                    <p className="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-3">
+                      {toast.description}
+                    </p>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => removeToast(toast.id)}
-                  className="shrink-0 rounded-lg p-1 opacity-70 transition hover:bg-white/60 hover:opacity-100"
+                  className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
                   aria-label="Đóng thông báo"
                 >
                   <X size={14} />
                 </button>
               </div>
-              <div className="h-1 w-full bg-black/5">
+              <div className="h-[2.5px] w-full bg-slate-100">
                 <div
                   className={`h-full origin-left ${style.progressClassName}`}
                   style={{
