@@ -7,6 +7,7 @@ import { ResultBanner } from '../../../components/student/ResultBanner';
 import { DetailScoresCard } from '../../../components/student/DetailScoresCard';
 import { ReviewerCommentsCard } from '../../../components/student/ReviewerCommentsCard';
 import { RankBenefitsCard } from '../../../components/student/RankBenefitsCard';
+import { getStudentOfficialResult } from '../../../utils/studentOfficialResult';
 
 export const StudentResults = () => {
   const [resultData, setResultData] = useState<any>(null);
@@ -100,15 +101,19 @@ export const StudentResults = () => {
         const latestEval = evaluations[0];
         if (latestEval) {
           const detail = await API_Student.getEvaluationDetail(latestEval.id);
-          const detailData = (detail.data || detail) as any;
+          const evaluation = detail.data || detail;
+          const official = getStudentOfficialResult(evaluation);
+          if (!official) {
+            setResultData(null);
+            return;
+          }
+
+          const detailData = evaluation as any;
           const studyData = detailData.sections?.study || {};
           const discData = detailData.sections?.discipline || {};
           const actData = detailData.sections?.activity || {};
           const commData = detailData.sections?.community || {};
           const roleData = detailData.sections?.role || {};
-
-          const totalScore = detailData.totalScore ?? latestEval.totalScore ?? detailData.finalScore ?? detailData.classScore ?? detailData.studentScore;
-          const classification = detailData.classification ?? latestEval.classification ?? detailData.rank ?? detailData.rating;
 
           setResultData({
             semester: detailData.semester && typeof detailData.semester === 'object'
@@ -118,14 +123,14 @@ export const StudentResults = () => {
               ? `${detailData.semester.year - 1}-${detailData.semester.year}`
               : detailData.academicYear || latestEval.academicYear || '',
             scores: {
-              academic: detailData.sectionScores?.studyScore ?? studyData.score ?? getStudyScoreNum(studyData.regularScoreLevel, studyData.activities || []),
-              discipline: detailData.sectionScores?.disciplineScore ?? discData.score ?? Math.max(0, (discData.baseScore || 0) - getDisciplineDeduction(discData.violations || [])),
-              politicalSocial: detailData.sectionScores?.activityScore ?? actData.score ?? getActScoreNum(actData),
-              community: detailData.sectionScores?.communityScore ?? commData.score ?? getCommScoreNum(commData),
-              leadership: detailData.sectionScores?.roleScore ?? roleData.score ?? getRoleScoreNum(roleData),
-              total: totalScore ?? 0,
+              academic: detailData.studyScore ?? detailData.sectionScores?.studyScore ?? studyData.score ?? getStudyScoreNum(studyData.regularScoreLevel, studyData.activities || []),
+              discipline: detailData.disciplineScore ?? detailData.sectionScores?.disciplineScore ?? discData.score ?? Math.max(0, (discData.baseScore || 0) - getDisciplineDeduction(discData.violations || [])),
+              politicalSocial: detailData.activityScore ?? detailData.sectionScores?.activityScore ?? actData.score ?? getActScoreNum(actData),
+              community: detailData.communityScore ?? detailData.sectionScores?.communityScore ?? commData.score ?? getCommScoreNum(commData),
+              leadership: detailData.roleScore ?? detailData.sectionScores?.roleScore ?? roleData.score ?? getRoleScoreNum(roleData),
+              total: official.score,
             },
-            rating: getRankText(classification),
+            rating: getRankText(official.classification),
             reviewerComments: detailData.note || '',
           });
         } else {
@@ -168,10 +173,10 @@ export const StudentResults = () => {
 
   // All progress bars use indigo — shade determined dynamically in DetailScoresCard
   const scoreBreakdown = [
-    { label: 'Ý thức học tập', icon: BookOpen, score: resultData.scores.academic, max: 30, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
+    { label: 'Ý thức học tập', icon: BookOpen, score: resultData.scores.academic, max: 20, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
     { label: 'Chấp hành nội quy', icon: ShieldAlert, score: resultData.scores.discipline, max: 25, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
     { label: 'Hoạt động CT-XH', icon: Users, score: resultData.scores.politicalSocial, max: 20, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
-    { label: 'Ý thức cộng đồng', icon: Heart, score: resultData.scores.community, max: 15, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
+    { label: 'Ý thức cộng đồng', icon: Heart, score: resultData.scores.community, max: 25, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
     { label: 'Vai trò cán bộ', icon: Award, score: resultData.scores.leadership, max: 10, color: 'bg-indigo-500', textColor: 'text-indigo-600' },
   ];
 
@@ -180,7 +185,7 @@ export const StudentResults = () => {
       {/* Page heading */}
       <div>
         <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Kết quả đánh giá</h1>
-        <p className="mt-1 text-sm text-slate-500">Xem điểm rèn luyện và nhận xét chính thức từ Hội đồng.</p>
+        <p className="mt-1 text-sm text-slate-500">Xem điểm chính thức và xếp loại đã được Phòng Đào tạo phê duyệt.</p>
       </div>
 
       {/* Banner */}

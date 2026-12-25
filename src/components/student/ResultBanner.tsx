@@ -34,7 +34,7 @@ export const ResultBanner = ({ semester, academicYear, rating, totalScore }: Res
               Kết quả đánh giá rèn luyện
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-white/50">
-              Điểm số chính thức đã được Hội đồng Khoa phê duyệt và xác nhận.
+              Điểm chính thức đã được Phòng Đào tạo phê duyệt.
             </p>
           </div>
 

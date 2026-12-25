@@ -15,6 +15,16 @@ const failure = statusCode => Object.assign(new Error('test error'), { statusCod
 const storage = () => { const map = new Map(); return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) }; };
 const load = (transport, id = form, version = 0) => transport.run({ url: `/training-evaluations/${id}`, method: 'GET' }, async () => ({ id, version }));
 
+test('student results use only the officially approved score and classification', () => {
+  const { getStudentOfficialResult } = require('../src/utils/studentOfficialResult.ts');
+  const form = { totalScore: 63, classScore: 81, finalScore: 85, classification: 'Tốt' };
+  assert.deepEqual(getStudentOfficialResult({ ...form, status: 'finalized' }), { score: 85, classification: 'Tốt' });
+  assert.equal(getStudentOfficialResult({ ...form, status: 'faculty_approved' }), null);
+  assert.equal(getStudentOfficialResult({ ...form, status: 'finalized', finalScore: null }), null);
+  assert.equal(getStudentOfficialResult({ ...form, status: 'finalized', classification: null }), null);
+  assert.deepEqual(getStudentOfficialResult({ ...form, status: 'finalized', finalScore: 0, classification: 'Kém' }), { score: 0, classification: 'Kém' });
+});
+
 test('CVHT can confirm only after the class leader sends the form', () => {
   const { canConfirmReview, canEditReviewScores, canSelectForSubmitToAdvisor } =
     require('../src/utils/permissionHelpers.ts');
