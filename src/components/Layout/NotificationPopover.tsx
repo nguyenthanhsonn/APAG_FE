@@ -55,8 +55,8 @@ function getCategoryInfo(title: string, desc: string): {
     return {
       category: 'reminder',
       label: 'Nhắc nhở',
-      tagClass: 'bg-amber-50 text-amber-700 border-amber-200/70',
-      iconBg: 'bg-amber-50 border border-amber-200/80',
+      tagClass: 'bg-amber-50 text-amber-700',
+      iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
       Icon: AlertTriangle,
     };
@@ -71,8 +71,8 @@ function getCategoryInfo(title: string, desc: string): {
     return {
       category: 'evaluation',
       label: 'Đánh giá RL',
-      tagClass: 'bg-blue-50 text-blue-700 border-blue-200/70',
-      iconBg: 'bg-blue-50 border border-blue-200/80',
+      tagClass: 'bg-blue-50 text-blue-700',
+      iconBg: 'bg-blue-50',
       iconColor: 'text-blue-600',
       Icon: ClipboardList,
     };
@@ -87,8 +87,8 @@ function getCategoryInfo(title: string, desc: string): {
     return {
       category: 'completed',
       label: 'Thông báo',
-      tagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
-      iconBg: 'bg-emerald-50 border border-emerald-200/80',
+      tagClass: 'bg-emerald-50 text-emerald-700',
+      iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
       Icon: CheckCircle2,
     };
@@ -97,8 +97,8 @@ function getCategoryInfo(title: string, desc: string): {
   return {
     category: 'general',
     label: 'Tin tức',
-    tagClass: 'bg-slate-50 text-slate-600 border-slate-200/70',
-    iconBg: 'bg-slate-50 border border-slate-200/80',
+    tagClass: 'bg-slate-100 text-slate-600',
+    iconBg: 'bg-slate-100',
     iconColor: 'text-slate-600',
     Icon: Bell,
   };
@@ -232,20 +232,19 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({
 
   return (
     <div
-      className="absolute right-0 mt-2 w-[380px] sm:w-[420px] max-w-[calc(100vw-24px)] origin-top-right rounded-2xl border border-slate-200/90 bg-white shadow-[0_20px_50px_rgba(0,0,0,0.12),0_8px_20px_rgba(0,0,0,0.06)] focus:outline-none animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150 ease-out z-50 overflow-hidden flex flex-col"
+      className="absolute right-0 mt-2.5 w-[380px] sm:w-[410px] max-w-[calc(100vw-24px)] origin-top-right rounded-2xl border border-slate-200/80 bg-white shadow-[0_16px_48px_-12px_rgba(15,23,42,0.14),0_4px_16px_-4px_rgba(15,23,42,0.06)] ring-1 ring-slate-950/[0.03] focus:outline-none animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150 ease-out z-50 overflow-hidden flex flex-col"
       style={{ maxHeight: 'calc(100vh - 90px)' }}
     >
       {/* Header */}
-      <div className="p-3.5 pb-2.5 border-b border-slate-100 bg-slate-50/50">
-        <div className="flex items-center justify-between">
+      <div className="px-4 pt-4 pb-0 bg-white border-b border-slate-100">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-brand-primary">
-              <Bell size={15} />
-            </div>
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Thông báo & Yêu cầu</h3>
+            <h3 className="text-[15px] font-semibold text-slate-900 tracking-tight">
+              Thông báo & Yêu cầu
+            </h3>
             {unreadCount > 0 && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200/70">
-                {unreadCount} mới
+              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold bg-red-50 text-brand-primary">
+                {unreadCount}
               </span>
             )}
           </div>
@@ -254,52 +253,77 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-brand-primary transition-colors py-1 px-2 rounded-lg hover:bg-white cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-brand-primary transition-colors py-1 px-2 -mr-2 rounded-lg hover:bg-slate-50 cursor-pointer"
             >
-              <CheckCheck size={13} />
+              <CheckCheck size={14} />
               <span>Đọc tất cả</span>
             </button>
           )}
         </div>
 
-        {/* Filter Tabs */}
-        <div className="mt-2.5 flex items-center gap-1 p-0.5 rounded-xl bg-slate-200/60 border border-slate-200/40">
+        {/* Underline Filter Tabs */}
+        <div className="mt-3 flex items-center gap-5">
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative pb-2.5 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'all'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'text-slate-900'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Tất cả ({notifications.length})
+            <span>Tất cả</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                activeTab === 'all'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {notifications.length}
+            </span>
+            {activeTab === 'all' && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-slate-900" />
+            )}
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('unread')}
-            className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative pb-2.5 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'unread'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'text-slate-900'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Chưa đọc ({unreadCount})
+            <span>Chưa đọc</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                activeTab === 'unread'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {unreadCount}
+            </span>
+            {activeTab === 'unread' && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-slate-900" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Notifications List */}
-      <div className="flex-1 overflow-y-auto max-h-[380px] p-2 space-y-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 [&::-webkit-scrollbar-thumb]:rounded-full">
+      <div className="flex-1 overflow-y-auto max-h-[400px] divide-y divide-slate-100 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 [&::-webkit-scrollbar-thumb]:rounded-full">
         {filteredNotifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 mb-3 border border-slate-200/60">
-              <Inbox size={22} />
+          <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-3">
+              <Inbox size={20} />
             </div>
-            <p className="text-xs font-semibold text-slate-800">
+            <p className="text-sm font-medium text-slate-800">
               {activeTab === 'unread' ? 'Không có thông báo chưa đọc' : 'Chưa có thông báo nào'}
             </p>
-            <p className="mt-1 text-[11px] text-slate-400 max-w-[240px]">
+            <p className="mt-1 text-xs text-slate-400 max-w-[240px] leading-relaxed">
               {activeTab === 'unread'
                 ? 'Bạn đã xem hết tất cả thông báo!'
                 : 'Mọi thông báo và nhắc nhở học vụ sẽ hiển thị ở đây.'}
@@ -317,91 +341,103 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({
               <div
                 key={item.id}
                 onClick={() => handleToggleExpand(item)}
-                className={`group relative rounded-xl border transition-all cursor-pointer select-none p-3 ${
-                  item.isRead
-                    ? 'bg-white border-slate-100 hover:border-slate-200 hover:bg-slate-50/70 shadow-xs'
-                    : 'bg-blue-50/30 border-blue-100/80 hover:bg-blue-50/60 shadow-xs'
+                className={`group relative px-4 py-3.5 transition-colors cursor-pointer select-none ${
+                  !item.isRead
+                    ? 'bg-blue-50/35 hover:bg-blue-50/55'
+                    : isExpanded
+                      ? 'bg-slate-50/60'
+                      : 'bg-white hover:bg-slate-50/80'
                 }`}
               >
+                {/* Unread left accent */}
+                {!item.isRead && (
+                  <span className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full bg-blue-600" />
+                )}
+
                 <div className="flex items-start gap-3">
-                  {/* Category Icon Badge */}
+                  {/* Category Icon */}
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.iconBg} ${meta.iconColor} transition-transform group-hover:scale-105`}
+                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${meta.iconBg} ${meta.iconColor}`}
                   >
-                    <Icon size={17} />
+                    <Icon size={16} />
                   </div>
 
                   {/* Notification Content */}
                   <div className="flex-1 min-w-0">
-                    {/* Tag + Time + Unread indicator */}
-                    <div className="flex items-center justify-between gap-1 mb-1">
+                    {/* Meta row: Category + Time + Unread dot */}
+                    <div className="flex items-center justify-between gap-2 mb-1">
                       <span
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${meta.tagClass}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${meta.tagClass}`}
                       >
                         {meta.label}
                       </span>
 
-                      <div className="flex items-center gap-1.5">
-                        <span className="flex items-center gap-1 text-[10px] text-slate-400 font-medium">
-                          <Clock size={10} />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="flex items-center gap-1 text-[11px] text-slate-400">
+                          <Clock size={11} />
                           {timeAgo}
                         </span>
                         {!item.isRead && (
-                          <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0 ring-2 ring-blue-100 animate-pulse" />
+                          <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0" />
                         )}
                       </div>
                     </div>
 
                     {/* Title */}
                     <h4
-                      className={`text-xs font-bold leading-snug transition-colors ${
-                        isExpanded ? 'text-slate-900' : 'line-clamp-1'
-                      } ${item.isRead ? 'text-slate-800 group-hover:text-brand-primary' : 'text-slate-900 group-hover:text-blue-700'}`}
+                      className={`text-[13px] font-semibold leading-snug text-slate-900 ${
+                        isExpanded ? '' : 'line-clamp-1'
+                      }`}
                     >
                       {item.title}
                     </h4>
 
-                    {/* Description: preview or full */}
+                    {/* Description */}
                     <p
-                      className={`mt-1 text-[11px] leading-relaxed text-slate-600 transition-all ${
-                        isExpanded ? 'whitespace-pre-wrap' : 'line-clamp-2'
+                      className={`mt-1 text-xs leading-relaxed text-slate-500 ${
+                        isExpanded ? 'whitespace-pre-wrap text-slate-600' : 'line-clamp-2'
                       }`}
                     >
                       {item.description}
                     </p>
 
-                    {/* Expanded details & Action button */}
-                    {isExpanded && (
-                      <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-2 animate-in fade-in-0 duration-150">
+                    {/* Expanded details & Action */}
+                    {isExpanded ? (
+                      <div className="mt-3 pt-2.5 border-t border-slate-200/70 space-y-2.5 animate-in fade-in-0 duration-150">
                         {item.createdAt && (
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-[11px] text-slate-400">
                             Thời gian gửi: {formatFullDateTime(item.createdAt)}
                           </div>
                         )}
 
-                        {relatesToEvaluation && (
-                          <button
-                            type="button"
-                            onClick={(e) => handleGoToEvaluation(e, item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-primary text-white hover:bg-red-700 transition-all shadow-xs cursor-pointer active:scale-95"
-                          >
-                            <span>Đi tới Đánh giá rèn luyện</span>
-                            <ExternalLink size={12} />
-                          </button>
-                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          {relatesToEvaluation ? (
+                            <button
+                              type="button"
+                              onClick={(e) => handleGoToEvaluation(e, item)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-primary text-white hover:bg-red-700 transition-colors cursor-pointer active:scale-[0.98]"
+                            >
+                              <span>Đi tới Đánh giá rèn luyện</span>
+                              <ExternalLink size={12} />
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600 transition-colors">
+                            <span>Thu gọn</span>
+                            <ChevronDown size={13} className="rotate-180" />
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-1.5 flex items-center justify-end text-[11px] font-medium text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="inline-flex items-center gap-0.5">
+                          Chi tiết
+                          <ChevronDown size={12} />
+                        </span>
                       </div>
                     )}
-
-                    {/* Toggle Indicator */}
-                    <div className="mt-1.5 flex items-center justify-between text-[10px] font-medium text-slate-400 group-hover:text-slate-600">
-                      <span>{isExpanded ? 'Thu gọn' : 'Xem thêm'}</span>
-                      <ChevronDown
-                        size={12}
-                        className={`transition-transform duration-200 ${
-                          isExpanded ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -411,19 +447,19 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="p-2.5 px-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
+      <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
         <button
           type="button"
           onClick={(e) => {
             const evalItem = notifications.find((n) => isEvaluationRelated(n.title, n.description));
             handleGoToEvaluation(e, evalItem);
           }}
-          className="inline-flex items-center gap-1.5 font-bold text-brand-primary hover:text-red-700 transition-colors py-1 cursor-pointer active:scale-95"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:text-red-700 transition-colors py-0.5 cursor-pointer"
         >
           <span>Xem phiếu đánh giá</span>
           <ArrowRight size={13} />
         </button>
-        <span className="text-[11px] text-slate-400 font-medium">
+        <span className="text-[11px] text-slate-400">
           {notifications.length} thông báo
         </span>
       </div>
